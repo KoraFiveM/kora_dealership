@@ -44,3 +44,13 @@ Limits and tunables (caps, cooldowns, test drive length, distances) are in `shar
 The resource provides `qb-vehicleshop`. After every confirmed purchase (public purchase, employee sale, accepted offer) it emits the server-local event `qb-vehicleshop:server:onVehiclePurchased(citizenid, model, plate)`. Stock `transfervehicle`, `spawnvehicle` and showroom events are not provided.
 
 Full documentation: see [docs/](docs/index.md).
+
+## Install
+
+1. Install with the [Kora installer](https://github.com/KoraFiveM/kora-installer) or the [txAdmin recipe](https://github.com/KoraFiveM/txAdminRecipe), or copy this folder into your `resources` directory.
+2. Make sure its dependencies start first: `kora_lib`, `kora_sql`, `kora_core`, `kora_target`, `kora_vehiclekeys`.
+3. Add `ensure kora_dealership` to your `server.cfg`.
+
+## Configuration
+
+Settings live in `shared/config.lua`. Debug output is off by default.
