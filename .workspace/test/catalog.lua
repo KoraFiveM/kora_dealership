@@ -1,4 +1,4 @@
--- Run from kora_dealership: lua5.4 test/catalog.lua
+-- Run from kora_dealership: lua5.4 .workspace/test/catalog.lua
 local app, reads = nil, 0
 local confirmRemoval = false
 exports = { kora_core = { allShared = function(_, registry)

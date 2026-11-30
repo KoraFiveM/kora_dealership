@@ -1,4 +1,4 @@
--- Run from the resource root: lua test/showroom.lua
+-- Run from the resource root: lua .workspace/test/showroom.lua
 local apps, stateHandlers, events = {}, {}, {}
 local tasks, removals, targets = {}, {}, {}
 local nextEntity, showroomOpen, updates = 0, false, 0

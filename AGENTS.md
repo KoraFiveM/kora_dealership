@@ -1,6 +1,6 @@
 # kora_dealership agent guide
 
-`kora_dealership` is a Kora dealership resource: an admin creator (`/dealershipcreator`), a customer showroom (swap, test drive, purchase, offers), a staff sales target and an owner management portal, all as `kora_lib` NUI apps. Layout: `fxmanifest.lua`, `shared/config.lua`, `shared/functions.lua` (price helpers), `server/` (`schema.lua`, `functions.lua` shared server helpers, `creator.lua`, `customer.lua`, `sales.lua`, `Management.lua`), `client/` (matching apps, `views.lua`, target zones), `locales/en.lua`, `test/` (offline Lua checks) and `tests/` (kora_qa feature files).
+`kora_dealership` is a Kora dealership resource: an admin creator (`/dealershipcreator`), a customer showroom (swap, test drive, purchase, offers), a staff sales target and an owner management portal, all as `kora_lib` NUI apps. Layout: `fxmanifest.lua`, `shared/config.lua`, `shared/functions.lua` (price helpers), `server/` (`schema.lua`, `functions.lua` shared server helpers, `creator.lua`, `customer.lua`, `sales.lua`, `Management.lua`), `client/` (matching apps, `views.lua`, target zones), `locales/en.lua`, `.workspace/test/` (offline Lua checks) and `tests/` (kora_qa feature files).
 
 ## Documentation
 
@@ -12,7 +12,7 @@ Docs rules: plain Markdown with `title`/`sidebar_position` front matter (no `id`
 
 ## Shared contribution standards
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before editing. Humans and agents follow
+Read [CONTRIBUTING.md](.github/CONTRIBUTING.md) before editing. Humans and agents follow
 the same Kora standards and self-contained local Lua checks. Preserve the domain
 constraints above and in module guides; record policy conflicts explicitly.
 

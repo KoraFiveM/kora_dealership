@@ -1,4 +1,4 @@
--- Run from kora_dealership: lua5.4 test/schema.lua
+-- Run from kora_dealership: lua5.4 .workspace/test/schema.lua
 Kora = { sql = { NULL = '\0kora_sql:null\0' } }
 dofile('server/schema.lua')
 
@@ -23,7 +23,7 @@ function CreateThread(action) boot = action end
 function AddEventHandler() end
 Config = { UsePDM = true }
 GlobalState = {}
-Kora.logging = dofile('test/logging_spy.lua').logging
+Kora.logging = dofile('.workspace/test/logging_spy.lua').logging
 Kora.sql.ready = function() return true end
 Kora.sql.ensureTables = function() return {} end
 local tablesReady = false
