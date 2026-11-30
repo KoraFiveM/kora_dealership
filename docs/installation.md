@@ -61,5 +61,5 @@ Make sure vehicles exist in the `kora_core` shared `vehicles` registry with a `p
 
 ## Testing
 
-- `bash test/run.sh` runs the offline Lua checks (`test/catalog.lua`, `test/purchased_event.lua`, `test/schema.lua`) with stubs. It does not start FiveM or touch SQL.
+- `bash .workspace/test/run.sh` runs the offline Lua checks (`.workspace/test/catalog.lua`, `.workspace/test/purchased_event.lua`, `.workspace/test/schema.lua`) with stubs. It does not start FiveM or touch SQL.
 - `tests/checklist-vehicles.feature` holds manual QA scenarios for `kora_qa` (registered with `qa_feature` in `fxmanifest.lua`).

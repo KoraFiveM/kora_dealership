@@ -1,5 +1,5 @@
 -- Test helper: a Kora.logging stub that records every call.
--- Usage: local spy = dofile('test/logging_spy.lua'); Kora.logging = spy.logging; spy.calls[i] = { level, event, message, fields }
+-- Usage: local spy = dofile('.workspace/test/logging_spy.lua'); Kora.logging = spy.logging; spy.calls[i] = { level, event, message, fields }
 local spy = { calls = {} }
 spy.logging = { isEnabled = function() return true end }
 for _, level in ipairs({ 'trace', 'debug', 'info', 'warn', 'error', 'fatal' }) do

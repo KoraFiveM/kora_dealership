@@ -28,15 +28,15 @@
       "fxmanifest.lua"
     ],
     "test": [
-      "test/catalog.lua",
-      "test/purchased_event.lua",
-      "test/schema.lua"
+      ".workspace/test/catalog.lua",
+      ".workspace/test/purchased_event.lua",
+      ".workspace/test/schema.lua"
     ]
   },
   "exclude": [
     ".git/*",
     ".github/*",
-    ".standards/*",
+    ".workspace/standards/*",
     "node_modules/*",
     "**/node_modules/*",
     "vendor/*",

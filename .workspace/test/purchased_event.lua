@@ -1,5 +1,5 @@
--- Run from the resource root: lua test/purchased_event.lua
-local spy = dofile('test/logging_spy.lua')
+-- Run from the resource root: lua .workspace/test/purchased_event.lua
+local spy = dofile('.workspace/test/logging_spy.lua')
 local events, keys = {}, {}
 CreateThread = function() end
 AddEventHandler = function() end

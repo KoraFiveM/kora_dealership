@@ -1,4 +1,4 @@
--- Run from the resource root: lua test/test_drive.lua
+-- Run from the resource root: lua .workspace/test/test_drive.lua
 local callbacks, events, timers = {}, {}, {}
 local bucket, vehicleExists, hasKey, warped = 42, false, false, false
 local grantMode = 'success'
@@ -6,7 +6,7 @@ local grantMode = 'success'
 Config = { testBucketBase = 100000, testDriveSeconds = 120, rateLimits = {}, testSpawn = {} }
 Dealerships = { shop = {} }
 Kora = {
-    logging = dofile('test/logging_spy.lua').logging,
+    logging = dofile('.workspace/test/logging_spy.lua').logging,
     lang = function(key) return key end,
     callback = { register = function(name, handler) callbacks[name] = handler end },
 }
