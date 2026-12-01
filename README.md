@@ -37,11 +37,11 @@ Vehicle dealerships for the Kora framework: an in-game creator, customer showroo
 
 Settings live in `shared/config.lua` (caps, cooldowns, test drive length, distances) and `shared/functions.lua`. Debug output is off by default.
 
-Full documentation: [docs/](docs/index.md).
+Full documentation: [docs/](.workspace/docs/index.md).
 
 ## Compatibility
 
-`kora_dealership` `provide`s `qb-vehicleshop`. After every confirmed purchase it emits the server-local event `qb-vehicleshop:server:onVehiclePurchased(citizenid, model, plate)`. Stock `qb-vehicleshop` transfer-vehicle, spawn-vehicle and showroom events are not provided. See [docs/compatibility.md](docs/compatibility.md).
+`kora_dealership` `provide`s `qb-vehicleshop`. After every confirmed purchase it emits the server-local event `qb-vehicleshop:server:onVehiclePurchased(citizenid, model, plate)`. Stock `qb-vehicleshop` transfer-vehicle, spawn-vehicle and showroom events are not provided. See [docs/compatibility.md](.workspace/docs/compatibility.md).
 
 ## Licence
 
