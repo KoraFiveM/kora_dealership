@@ -11,11 +11,11 @@
       "client/views.lua"
     ],
     "server": [
-      "kora_versioncheck.lua",
+      "server/Management.lua",
       "server/creator.lua",
       "server/customer.lua",
       "server/functions.lua",
-      "server/Management.lua",
+      "server/kora_versioncheck.lua",
       "server/sales.lua",
       "server/schema.lua"
     ],
@@ -50,7 +50,7 @@
     "txData/*",
     "storage/*",
     "stream/*",
-    "docs/*",
+    ".workspace/docs/*",
     "__pycache__/*",
     "modules/lookup/data/*"
   ],
