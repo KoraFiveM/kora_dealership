@@ -5,10 +5,10 @@ local OFFER_AMOUNT_APP_ID = 'kora_dealership:offer-amount'
 local OFFER_TERMS_APP_ID = 'kora_dealership:offer-terms'
 local DEFAULT_VIEW = 'showroom'
 
-local zones = {}      -- dealer -> dealership zone
-local vehicles = {}   -- dealer -> { index -> entity and its browse target ID }
-local shown = {}      -- dealer -> { index -> model currently displayed }
-local oldGlobal = {}  -- dealer -> the dealership data the world was last synced to
+local zones = {} -- dealer -> dealership zone
+local vehicles = {} -- dealer -> { index -> entity and its browse target ID }
+local shown = {} -- dealer -> { index -> model currently displayed }
+local oldGlobal = {} -- dealer -> the dealership data the world was last synced to
 
 local latest = {
     dealerships = GlobalState.Dealerships,
@@ -21,13 +21,21 @@ local categoryCache = {}
 local offerInput, offerVehicle = nil, nil
 
 local function same(a, b)
-    if a == b then return true end
-    if type(a) ~= 'table' or type(b) ~= 'table' then return false end
+    if a == b then
+        return true
+    end
+    if type(a) ~= 'table' or type(b) ~= 'table' then
+        return false
+    end
     for key, value in pairs(a) do
-        if not same(value, b[key]) then return false end
+        if not same(value, b[key]) then
+            return false
+        end
     end
     for key in pairs(b) do
-        if a[key] == nil then return false end
+        if a[key] == nil then
+            return false
+        end
     end
     return true
 end
@@ -38,14 +46,18 @@ local function modelFor(dealer, index, placement)
 end
 
 local function categoryOf(model)
-    if categoryCache[model] then return categoryCache[model] end
+    if categoryCache[model] then
+        return categoryCache[model]
+    end
 
     local hash = joaat(model)
     local category = { order = 999, name = Kora.lang('c.customer.classUnknown') }
     if IsModelInCdimage(hash) and IsModelAVehicle(hash) then
         local class = GetVehicleClassFromName(hash)
         local name = Config.categories[class + 1]
-        if name then category = { order = class, name = name } end
+        if name then
+            category = { order = class, name = name }
+        end
     end
 
     categoryCache[model] = category
@@ -60,11 +72,17 @@ end
 
 local function vehicleDescriptor(dealerData, dealer, index, model)
     local vehicle = fn.findVehicle(dealerData.vehicles, model)
-    if not vehicle then return nil end
+    if not vehicle then
+        return nil
+    end
 
     return {
-        dealer = dealer, index = index, dealerLabel = dealerData.label or dealer,
-        model = model, name = fn.vehicleName(vehicle), price = math.floor(tonumber(vehicle.price) or 1),
+        dealer = dealer,
+        index = index,
+        dealerLabel = dealerData.label or dealer,
+        model = model,
+        name = fn.vehicleName(vehicle),
+        price = math.floor(tonumber(vehicle.price) or 1),
     }
 end
 
@@ -82,15 +100,37 @@ local function vehicleCard(current, vehicle, dealerType)
         icon = 'Car',
         image = fn.getVehicleImage(vehicle.model),
         actions = {
-            { id = 'purchase:' .. vehicle.model, label = Kora.lang('c.customer.buttons.purchase'), icon = 'ShoppingCart', variant = 'primary',
-                closeBeforeAction = true, confirm = Kora.lang('c.customer.purchaseConfirm', name, price) },
-            { id = 'test:' .. vehicle.model, label = Kora.lang('c.customer.buttons.test'), icon = 'Gauge', closeBeforeAction = true },
-            { id = 'swap:' .. vehicle.model, label = Kora.lang('c.customer.buttons.swap'), icon = 'Repeat', variant = 'outline', disabled = isCurrent,
-                description = Kora.lang('c.customer.swapDescription') },
+            {
+                id = 'purchase:' .. vehicle.model,
+                label = Kora.lang('c.customer.buttons.purchase'),
+                icon = 'ShoppingCart',
+                variant = 'primary',
+                closeBeforeAction = true,
+                confirm = Kora.lang('c.customer.purchaseConfirm', name, price),
+            },
+            {
+                id = 'test:' .. vehicle.model,
+                label = Kora.lang('c.customer.buttons.test'),
+                icon = 'Gauge',
+                closeBeforeAction = true,
+            },
+            {
+                id = 'swap:' .. vehicle.model,
+                label = Kora.lang('c.customer.buttons.swap'),
+                icon = 'Repeat',
+                variant = 'outline',
+                disabled = isCurrent,
+                description = Kora.lang('c.customer.swapDescription'),
+            },
         },
     }
     if dealerType == 'owned' then
-        card.actions[#card.actions + 1] = { id = 'offer:' .. vehicle.model, label = Kora.lang('c.customer.buttons.offer'), icon = 'DollarSign', closeBeforeAction = true }
+        card.actions[#card.actions + 1] = {
+            id = 'offer:' .. vehicle.model,
+            label = Kora.lang('c.customer.buttons.offer'),
+            icon = 'DollarSign',
+            closeBeforeAction = true,
+        }
     end
     return card
 end
@@ -107,19 +147,32 @@ local function groupByCategory(dealerVehicles)
         end
         group.vehicles[#group.vehicles + 1] = vehicle
     end
-    table.sort(ordered, function(a, b) return a.order < b.order end)
+    table.sort(ordered, function(a, b)
+        return a.order < b.order
+    end)
     return ordered
 end
 
 local function showroomNavigation(ctx)
     local dealerData, placement = currentPlacement(ctx)
     if not placement then
-        return { fn.emptyView(DEFAULT_VIEW, Kora.lang('c.customer.showroom'), 'Car', Kora.lang('c.customer.showroom'), Kora.lang('c.customer.displayUnavailable')) }
+        return {
+            fn.emptyView(
+                DEFAULT_VIEW,
+                Kora.lang('c.customer.showroom'),
+                'Car',
+                Kora.lang('c.customer.showroom'),
+                Kora.lang('c.customer.displayUnavailable')
+            ),
+        }
     end
 
     local current = modelFor(ctx.dealer, ctx.index, placement)
     local resetAction = {
-        id = 'swap:reset', label = Kora.lang('c.customer.reset'), icon = 'RotateCcw', variant = 'outline',
+        id = 'swap:reset',
+        label = Kora.lang('c.customer.reset'),
+        icon = 'RotateCcw',
+        variant = 'outline',
         disabled = current == placement.model,
     }
 
@@ -148,9 +201,16 @@ local function showroomNavigation(ctx)
                 actions = { resetAction },
                 blocks = {
                     {
-                        type = 'list', id = 'showroom-' .. group.order, layout = 'cards', cardStyle = 'media',
-                        columns = 2, imageFit = 'contain', searchable = #cards > 6, pageSize = 12,
-                        items = cards, empty = Kora.lang('c.customer.noCategoryVehicles'),
+                        type = 'list',
+                        id = 'showroom-' .. group.order,
+                        layout = 'cards',
+                        cardStyle = 'media',
+                        columns = 2,
+                        imageFit = 'contain',
+                        searchable = #cards > 6,
+                        pageSize = 12,
+                        items = cards,
+                        empty = Kora.lang('c.customer.noCategoryVehicles'),
                     },
                 },
             },
@@ -158,7 +218,13 @@ local function showroomNavigation(ctx)
     end
 
     if #navigation == 0 then
-        navigation[1] = fn.emptyView(DEFAULT_VIEW, Kora.lang('c.customer.showroom'), 'Car', dealerData.label or Kora.lang('c.customer.showroom'), Kora.lang('c.customer.noVehicles'))
+        navigation[1] = fn.emptyView(
+            DEFAULT_VIEW,
+            Kora.lang('c.customer.showroom'),
+            'Car',
+            dealerData.label or Kora.lang('c.customer.showroom'),
+            Kora.lang('c.customer.noVehicles')
+        )
     end
     return navigation
 end
@@ -168,7 +234,9 @@ local function showroomStartView(navigation, ctx)
     if placement then
         local wanted = viewIdByOrder[categoryOf(modelFor(ctx.dealer, ctx.index, placement)).order]
         for _, view in ipairs(navigation) do
-            if view.id == wanted then return wanted end
+            if view.id == wanted then
+                return wanted
+            end
         end
     end
     return navigation[1].id
@@ -177,16 +245,27 @@ end
 local function offerAmountNavigation(vehicle)
     return {
         {
-            id = 'amount', label = Kora.lang('c.customer.offer.label'), icon = 'DollarSign',
+            id = 'amount',
+            label = Kora.lang('c.customer.offer.label'),
+            icon = 'DollarSign',
             content = {
                 title = Kora.lang('c.customer.offer.title'),
                 description = vehicle and Kora.lang('c.customer.offer.asking', vehicle.name, vehicle.price) or '',
                 blocks = {
                     {
-                        type = 'form', id = 'offer-amount', title = Kora.lang('c.customer.offer.step1'),
+                        type = 'form',
+                        id = 'offer-amount',
+                        title = Kora.lang('c.customer.offer.step1'),
                         fields = {
-                            { id = 'amount', label = Kora.lang('c.customer.offer.offerAmt'), type = 'number',
-                              min = 1, max = Config.maxPrice, default = vehicle and vehicle.price or 1, required = true },
+                            {
+                                id = 'amount',
+                                label = Kora.lang('c.customer.offer.offerAmt'),
+                                type = 'number',
+                                min = 1,
+                                max = Config.maxPrice,
+                                default = vehicle and vehicle.price or 1,
+                                required = true,
+                            },
                         },
                         action = { id = 'offer:amount', label = Kora.lang('c.customer.offer.next') },
                     },
@@ -200,15 +279,25 @@ local function offerTermsNavigation(vehicle)
     local offering = vehicle and offerInput and offerInput.amount
     return {
         {
-            id = 'terms', label = Kora.lang('c.customer.offer.label'), icon = 'DollarSign',
+            id = 'terms',
+            label = Kora.lang('c.customer.offer.label'),
+            icon = 'DollarSign',
             content = {
                 title = Kora.lang('c.customer.offer.title'),
                 description = offering and Kora.lang('c.customer.offer.offered', vehicle.name, offerInput.amount) or '',
                 blocks = {
                     {
-                        type = 'form', id = 'offer-terms', title = Kora.lang('c.customer.offer.step2'),
+                        type = 'form',
+                        id = 'offer-terms',
+                        title = Kora.lang('c.customer.offer.step2'),
                         fields = {
-                            { id = 'terms', label = Kora.lang('c.customer.offer.terms'), type = 'textarea', default = '', description = Kora.lang('c.customer.offer.optional') },
+                            {
+                                id = 'terms',
+                                label = Kora.lang('c.customer.offer.terms'),
+                                type = 'textarea',
+                                default = '',
+                                description = Kora.lang('c.customer.offer.optional'),
+                            },
                         },
                         action = { id = 'offer:terms', label = Kora.lang('c.customer.offer.submit') },
                     },
@@ -219,7 +308,9 @@ local function offerTermsNavigation(vehicle)
 end
 
 local function onOfferAmountAction(actionId, context)
-    if actionId ~= 'offer:amount' then return {} end
+    if actionId ~= 'offer:amount' then
+        return {}
+    end
 
     local amount = tonumber(context and context.value and context.value.amount)
     if not amount or amount < 1 or amount > Config.maxPrice then
@@ -234,7 +325,9 @@ local function onOfferAmountAction(actionId, context)
 end
 
 local function onOfferTermsAction(actionId, context)
-    if actionId ~= 'offer:terms' then return {} end
+    if actionId ~= 'offer:terms' then
+        return {}
+    end
 
     local terms = context and context.value and context.value.terms
     terms = type(terms) == 'string' and terms or ''
@@ -245,9 +338,15 @@ end
 
 local function registerOfferApp(appId, viewId, navigation, onAction)
     Kora.nui.registerApp({
-        id = appId, title = Kora.lang('c.customer.offer.title'), icon = 'DollarSign', layout = 'compact',
-        width = 800, height = 640, defaultView = viewId,
-        navigation = navigation, onAction = onAction,
+        id = appId,
+        title = Kora.lang('c.customer.offer.title'),
+        icon = 'DollarSign',
+        layout = 'compact',
+        width = 800,
+        height = 640,
+        defaultView = viewId,
+        navigation = navigation,
+        onAction = onAction,
     })
 end
 
@@ -263,13 +362,26 @@ local function runOfferFlow(vehicle)
     offerInput, offerVehicle = {}, vehicle
 
     openOfferStep(OFFER_AMOUNT_APP_ID, 'amount', offerAmountNavigation(vehicle))
-    if not offerInput.amount then return end
+    if not offerInput.amount then
+        return
+    end
 
     openOfferStep(OFFER_TERMS_APP_ID, 'terms', offerTermsNavigation(vehicle))
-    if not offerInput.submitted then return end
+    if not offerInput.submitted then
+        return
+    end
 
-    local ok, err = Kora.callback.trigger('kora_dealership:makeOffer', vehicle.dealer, vehicle.index, vehicle.model, offerInput.amount, offerInput.terms)
-    if not ok then return fn.notify(err or Kora.lang('c.customer.test.error')) end
+    local ok, err = Kora.callback.trigger(
+        'kora_dealership:makeOffer',
+        vehicle.dealer,
+        vehicle.index,
+        vehicle.model,
+        offerInput.amount,
+        offerInput.terms
+    )
+    if not ok then
+        return fn.notify(err or Kora.lang('c.customer.test.error'))
+    end
     fn.notify(Kora.lang('c.customer.offerSent'), 'success')
 end
 
@@ -278,7 +390,9 @@ end
 local testDrives = {}
 
 local function checkTestDrives(current)
-    if current == nil then current = GetVehiclePedIsIn(PlayerPedId(), false) end
+    if current == nil then
+        current = GetVehiclePedIsIn(PlayerPedId(), false)
+    end
     local ended = {}
     for drive in pairs(testDrives) do
         if not DoesEntityExist(drive.vehicle) or current ~= drive.vehicle then
@@ -293,13 +407,17 @@ local function checkTestDrives(current)
 end
 
 local function watchTestDrives()
-    Kora.cache.onChange('vehicle', function(current) checkTestDrives(current or 0) end)
+    Kora.cache.onChange('vehicle', function(current)
+        checkTestDrives(current or 0)
+    end)
     checkTestDrives()
 end
 
 watchTestDrives()
 AddEventHandler('onClientResourceStart', function(resource)
-    if resource == 'kora_lib' then watchTestDrives() end
+    if resource == 'kora_lib' then
+        watchTestDrives()
+    end
 end)
 
 local function startTestDrive(vehicle)
@@ -308,8 +426,11 @@ local function startTestDrive(vehicle)
         local origin = GetEntityCoords(ped)
         local originHeading = GetEntityHeading(ped)
 
-        local netId, err = Kora.callback.trigger('kora_dealership:testDrive', vehicle.dealer, vehicle.index, vehicle.model)
-        if not netId then return fn.notify(err or Kora.lang('c.customer.test.error')) end
+        local netId, err =
+            Kora.callback.trigger('kora_dealership:testDrive', vehicle.dealer, vehicle.index, vehicle.model)
+        if not netId then
+            return fn.notify(err or Kora.lang('c.customer.test.error'))
+        end
 
         local testVehicle = fn.waitForNetworkVehicle(netId, 5000)
         if not testVehicle then
@@ -331,11 +452,16 @@ local function startTestDrive(vehicle)
 end
 
 local function purchaseVehicle(vehicle)
-    local netId, err = Kora.callback.trigger('kora_dealership:confirmPurchase', vehicle.dealer, vehicle.index, vehicle.model)
-    if not netId then return fn.notify(err or Kora.lang('c.customer.test.error')) end
+    local netId, err =
+        Kora.callback.trigger('kora_dealership:confirmPurchase', vehicle.dealer, vehicle.index, vehicle.model)
+    if not netId then
+        return fn.notify(err or Kora.lang('c.customer.test.error'))
+    end
 
     local purchased = fn.waitForNetworkVehicle(netId, 5000)
-    if purchased then TaskWarpPedIntoVehicle(PlayerPedId(), purchased, -1) end
+    if purchased then
+        TaskWarpPedIntoVehicle(PlayerPedId(), purchased, -1)
+    end
 end
 
 local vehicleActions = {
@@ -346,23 +472,31 @@ local vehicleActions = {
 
 local function swapDisplay(ctx, model, successMessage, failureMessage)
     local ok, err = Kora.callback.trigger('kora_dealership:swap', ctx.dealer, ctx.index, model)
-    if not ok then return { notice = fn.notice(err or failureMessage, 'destructive') } end
+    if not ok then
+        return { notice = fn.notice(err or failureMessage, 'destructive') }
+    end
     return { notice = fn.notice(successMessage) }
 end
 
 local function onShowroomAction(actionId, context)
     local ctx = context and context.data
-    if type(ctx) ~= 'table' or not ctx.dealer then return { close = true } end
+    if type(ctx) ~= 'table' or not ctx.dealer then
+        return { close = true }
+    end
 
     local dealerData, placement = currentPlacement(ctx)
-    if not placement then return { close = true } end
+    if not placement then
+        return { close = true }
+    end
 
     if actionId == 'swap:reset' then
         return swapDisplay(ctx, nil, Kora.lang('c.customer.swap.success'), Kora.lang('c.customer.swap.error'))
     end
 
     local kind, model = actionId:match('^(%a+):(.+)$')
-    if not kind or not model then return {} end
+    if not kind or not model then
+        return {}
+    end
 
     if kind == 'swap' then
         return swapDisplay(ctx, model, Kora.lang('c.customer.swap.success'), Kora.lang('c.customer.swap.error'))
@@ -370,7 +504,9 @@ local function onShowroomAction(actionId, context)
 
     local vehicle = vehicleDescriptor(dealerData, ctx.dealer, ctx.index, model)
     local run = vehicle and vehicleActions[kind]
-    if run then run(vehicle) end
+    if run then
+        run(vehicle)
+    end
     return {}
 end
 
@@ -387,7 +523,9 @@ Kora.nui.registerApp({
 })
 
 local function openShowroom(dealer, index)
-    if showroomCtx then return end
+    if showroomCtx then
+        return
+    end
     showroomCtx = { dealer = dealer, index = index }
 
     fn.withCleanup(function()
@@ -410,11 +548,13 @@ local function removeZone(dealer)
 end
 
 local function addZone(dealer, zone)
-    if not zone or not zone.points then return end
+    if not zone or not zone.points then
+        return
+    end
     zones[dealer] = Kora.zones.poly({
         points = zone.points,
         thickness = zone.thickness or 4.0,
-        onEnter = function()  end,
+        onEnter = function() end,
         onExit = function() end,
     })
 end
@@ -423,12 +563,16 @@ local function removeVehicle(dealer, index)
     local vehicle = vehicles[dealer] and vehicles[dealer][index]
     if vehicle then
         if vehicle.targetId then
-            pcall(function() exports.kora_target:removeEntity(vehicle.entity, vehicle.targetId) end)
+            pcall(function()
+                exports.kora_target:removeEntity(vehicle.entity, vehicle.targetId)
+            end)
         end
         Kora.entities.remove(vehicle.entity)
         vehicles[dealer][index] = nil
     end
-    if shown[dealer] then shown[dealer][index] = nil end
+    if shown[dealer] then
+        shown[dealer][index] = nil
+    end
 end
 
 local function attachBrowseTarget(entity, dealer, index)
@@ -436,7 +580,11 @@ local function attachBrowseTarget(entity, dealer, index)
         {
             icon = 'fas fa-car',
             label = Kora.lang('c.customer.target'),
-            onSelect = function() CreateThread(function() openShowroom(dealer, index) end) end,
+            onSelect = function()
+                CreateThread(function()
+                    openShowroom(dealer, index)
+                end)
+            end,
         },
     })
 end
@@ -445,8 +593,11 @@ local function spawnVehicle(dealer, index, placement)
     local model = modelFor(dealer, index, placement)
     local coords = placement.coords
 
-    local entity = Kora.entities.create(model, vector3(coords.x, coords.y, coords.z), { freeze = true, invincible = true })
-    if not entity or entity == 0 then return end
+    local entity =
+        Kora.entities.create(model, vector3(coords.x, coords.y, coords.z), { freeze = true, invincible = true })
+    if not entity or entity == 0 then
+        return
+    end
 
     SetEntityHeading(entity, coords.w or 0.0)
     local targetId = attachBrowseTarget(entity, dealer, index)
@@ -511,7 +662,9 @@ end
 local dirty, running = false, false
 local function queueSync()
     dirty = true
-    if running then return end
+    if running then
+        return
+    end
     running = true
     CreateThread(function()
         while dirty do
@@ -541,7 +694,13 @@ AddStateBagChangeHandler('DealershipSwaps', 'global', function(_, _, value)
 end)
 
 AddEventHandler('onClientResourceStop', function(resource)
-    if resource ~= GetCurrentResourceName() then return end
-    for dealer in pairs(zones) do removeZone(dealer) end
-    for dealer in pairs(vehicles) do removePlacements(dealer) end
+    if resource ~= GetCurrentResourceName() then
+        return
+    end
+    for dealer in pairs(zones) do
+        removeZone(dealer)
+    end
+    for dealer in pairs(vehicles) do
+        removePlacements(dealer)
+    end
 end)

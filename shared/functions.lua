@@ -15,7 +15,9 @@ function DealershipOrders.priceBounds(basePrice, maxOverridePercent)
 
     local minPrice = math.max(1, math.floor(price - delta))
     local maxPrice = math.min(tonumber(Config.maxPrice) or math.huge, math.ceil(price + delta))
-    if maxPrice < minPrice then maxPrice = minPrice end
+    if maxPrice < minPrice then
+        maxPrice = minPrice
+    end
 
     return minPrice, maxPrice
 end

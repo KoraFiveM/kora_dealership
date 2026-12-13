@@ -131,7 +131,7 @@ return {
                 delete = {
                     danger = 'Zona de Perigo',
                     delete = 'Eliminar stand',
-                }
+                },
             },
             zone = {
                 header = 'Gestão de Zona',
@@ -147,7 +147,6 @@ return {
                     redraw = 'Redesenhar zona',
                     clear = 'Limpar zona',
                 },
-
             },
             vehicles = {
                 header = 'Gestão de Veículos',
@@ -208,7 +207,7 @@ return {
                 addLabel = 'Adicionar zona de venda',
                 listTitle = 'Zonas de venda atuais',
                 empty = 'Ainda sem zonas de venda.',
-            }
+            },
         },
         customer = {
             swapDescription = 'Mostra este veículo aqui. Todos o veem e a alteração não fica guardada.',
@@ -251,7 +250,7 @@ return {
                 error = 'Não foi possível atualizar o veículo de exposição.',
                 success = 'Veículo de exposição atualizado.',
             },
-            target = 'Consultar stand'
+            target = 'Consultar stand',
         },
         management = {
             title = 'Gestão do Stand',
@@ -355,7 +354,7 @@ return {
             noAccess = 'Não tens acesso a esta secção de gestão.',
             loadOffersError = 'Não foi possível carregar as propostas.',
             unavailable = 'Este stand já não está disponível.',
-            target = 'Abrir Gestão do Stand'
+            target = 'Abrir Gestão do Stand',
         },
         sales = {
             header = 'Vender um Veículo',
@@ -381,5 +380,5 @@ return {
             stockItem = '%s · $%d · %d em stock',
             customerLabel = '%s (#%d)',
         },
-    }
+    },
 }
