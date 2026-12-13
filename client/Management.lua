@@ -450,7 +450,11 @@ local function offersView()
                 {
                     type = 'actions',
                     actions = {
-                        { id = 'offers:refresh', label = Kora.lang('c.management.offers.refresh'), variant = 'outline' },
+                        {
+                            id = 'offers:refresh',
+                            label = Kora.lang('c.management.offers.refresh'),
+                            variant = 'outline',
+                        },
                     },
                 },
                 {
