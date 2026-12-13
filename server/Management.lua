@@ -7,19 +7,25 @@ local fieldNames = {
 
 local decisions = { accept = 'accepted', deny = 'denied' }
 
-local nameSql = 'CONCAT(JSON_UNQUOTE(JSON_EXTRACT(%s.`charinfo`, "$.firstname")), " ", JSON_UNQUOTE(JSON_EXTRACT(%s.`charinfo`, "$.lastname")))'
+local nameSql =
+    'CONCAT(JSON_UNQUOTE(JSON_EXTRACT(%s.`charinfo`, "$.firstname")), " ", JSON_UNQUOTE(JSON_EXTRACT(%s.`charinfo`, "$.lastname")))'
 local offerSelect = ([[SELECT o.*, %s AS `offeror_name`, %s AS `acceptor_name`,
         DATE_FORMAT(o.`auto_accept_at`, '%%Y-%%m-%%d %%H:%%i') AS `expiry_text`
     FROM `kora_dealership_offers` o
     LEFT JOIN `players` p ON p.`citizenid` = o.`offeror` COLLATE utf8mb4_unicode_ci
     LEFT JOIN `players` a ON a.`citizenid` = o.`acceptor` COLLATE utf8mb4_unicode_ci
-    WHERE o.`dealership_id` = ? AND o.`status` {op} ? ORDER BY o.`id` DESC LIMIT ?]]):format(nameSql:format('p', 'p'), nameSql:format('a', 'a'))
+    WHERE o.`dealership_id` = ? AND o.`status` {op} ? ORDER BY o.`id` DESC LIMIT ?]]):format(
+    nameSql:format('p', 'p'),
+    nameSql:format('a', 'a')
+)
 
 -- requirement: 'owner', 'employee' (owner included), or a permission value from Config.employeePermissions.
 -- Returns the dealership record, or false and a message. Validates the client-supplied dealer and index.
 local function authorize(src, dealer, index, requirement)
     local record = type(dealer) == 'string' and Dealerships[dealer]
-    if not record or record.type ~= 'owned' then return fn.fail(Kora.lang('s.errors.not_owned')) end
+    if not record or record.type ~= 'owned' then
+        return fn.fail(Kora.lang('s.errors.not_owned'))
+    end
 
     local allowed
     if requirement == 'owner' then
@@ -29,22 +35,30 @@ local function authorize(src, dealer, index, requirement)
     else
         allowed = fn.canEmployeeDo(src, dealer, requirement)
     end
-    if not allowed then return fn.fail(Kora.lang('s.errors.not_permitted')) end
+    if not allowed then
+        return fn.fail(Kora.lang('s.errors.not_permitted'))
+    end
 
     local near, err = fn.nearPoint(src, record, 'managementZones', index, Config.managementDistance)
-    if not near then return fn.fail(err) end
+    if not near then
+        return fn.fail(err)
+    end
     return record
 end
 
 local function findEmployee(data, cid)
     for id, employee in ipairs(data.employees) do
-        if employee.citizenid == cid then return employee, id end
+        if employee.citizenid == cid then
+            return employee, id
+        end
     end
 end
 
 local function openOwnerManagement(src, dealer, index)
     local record, err = authorize(src, dealer, index, 'employee')
-    if not record then return fn.fail(err) end
+    if not record then
+        return fn.fail(err)
+    end
 
     local data = fn.management(dealer)
     local owner = fn.isOwner(src, dealer)
@@ -61,22 +75,40 @@ end
 
 local function addEmployee(src, dealer, index, serverId)
     local record, err = authorize(src, dealer, index, 'owner')
-    if not record then return fn.fail(err) end
+    if not record then
+        return fn.fail(err)
+    end
 
     local data = fn.management(dealer)
-    if #data.employees >= Config.maxEmployees then return fn.fail(Kora.lang('s.errors.employee_limit')) end
+    if #data.employees >= Config.maxEmployees then
+        return fn.fail(Kora.lang('s.errors.employee_limit'))
+    end
 
     local number = tonumber(serverId)
     local target = number and math.tointeger(number)
-    if not target or target == src or GetPlayerPed(target) == 0 then return fn.fail(Kora.lang('s.errors.player_unavailable')) end
+    if not target or target == src or GetPlayerPed(target) == 0 then
+        return fn.fail(Kora.lang('s.errors.player_unavailable'))
+    end
 
-    local close = Kora.distance.coords(GetEntityCoords(GetPlayerPed(src)), GetEntityCoords(GetPlayerPed(target)), Config.nearbyCustomerDistance)
-    if not close then return fn.fail(Kora.lang('s.errors.player_too_far')) end
+    local close = Kora.distance.coords(
+        GetEntityCoords(GetPlayerPed(src)),
+        GetEntityCoords(GetPlayerPed(target)),
+        Config.nearbyCustomerDistance
+    )
+    if not close then
+        return fn.fail(Kora.lang('s.errors.player_too_far'))
+    end
 
     local cid = fn.citizenId(target)
-    if not cid then return fn.fail(Kora.lang('s.errors.player_unavailable')) end
-    if cid == record.owner then return fn.fail(Kora.lang('s.errors.owner_cannot_be_employee')) end
-    if findEmployee(data, cid) then return fn.fail(Kora.lang('s.errors.already_employee')) end
+    if not cid then
+        return fn.fail(Kora.lang('s.errors.player_unavailable'))
+    end
+    if cid == record.owner then
+        return fn.fail(Kora.lang('s.errors.owner_cannot_be_employee'))
+    end
+    if findEmployee(data, cid) then
+        return fn.fail(Kora.lang('s.errors.already_employee'))
+    end
 
     local employees = fn.copy(data.employees)
     employees[#employees + 1] = { citizenid = cid, name = fn.playerName(target) }
@@ -92,11 +124,15 @@ end
 
 local function removeEmployee(src, dealer, index, cid)
     local record, err = authorize(src, dealer, index, 'owner')
-    if not record then return fn.fail(err) end
+    if not record then
+        return fn.fail(err)
+    end
 
     local data = fn.management(dealer)
     local _, position = findEmployee(data, cid)
-    if not position then return fn.fail(Kora.lang('s.errors.employee_missing')) end
+    if not position then
+        return fn.fail(Kora.lang('s.errors.employee_missing'))
+    end
 
     local employees = fn.copy(data.employees)
     table.remove(employees, position)
@@ -112,13 +148,19 @@ end
 
 local function savePermissions(src, dealer, index, cid, list)
     local record, err = authorize(src, dealer, index, 'owner')
-    if not record then return fn.fail(err) end
+    if not record then
+        return fn.fail(err)
+    end
 
     local data = fn.management(dealer)
-    if not findEmployee(data, cid) or type(list) ~= 'table' then return fn.fail(Kora.lang('s.errors.permissions_save_failed')) end
+    if not findEmployee(data, cid) or type(list) ~= 'table' then
+        return fn.fail(Kora.lang('s.errors.permissions_save_failed'))
+    end
 
     local allowed = {}
-    for _, entry in ipairs(Config.employeePermissions) do allowed[entry.value] = true end
+    for _, entry in ipairs(Config.employeePermissions) do
+        allowed[entry.value] = true
+    end
 
     local granted, seen = {}, {}
     for _, permission in ipairs(list) do
@@ -130,7 +172,9 @@ local function savePermissions(src, dealer, index, cid, list)
 
     local permissions = fn.copy(data.permissions)
     permissions[cid] = granted
-    if not fn.updateManagement(dealer, { permissions = permissions }) then return fn.fail(Kora.lang('s.errors.permissions_save_failed')) end
+    if not fn.updateManagement(dealer, { permissions = permissions }) then
+        return fn.fail(Kora.lang('s.errors.permissions_save_failed'))
+    end
 
     fn.publishStaff()
     return permissions
@@ -138,8 +182,12 @@ end
 
 local function saveSettings(src, dealer, index, values)
     local record, err = authorize(src, dealer, index, 'owner')
-    if not record then return fn.fail(err) end
-    if type(values) ~= 'table' then return fn.fail(Kora.lang('s.errors.settings_invalid')) end
+    if not record then
+        return fn.fail(err)
+    end
+    if type(values) ~= 'table' then
+        return fn.fail(Kora.lang('s.errors.settings_invalid'))
+    end
 
     local settings = {}
     for key, default in pairs(fn.defaultSettings) do
@@ -147,7 +195,9 @@ local function saveSettings(src, dealer, index, values)
         settings[key] = value and value == value and math.max(0, math.min(100, math.floor(value))) or default
     end
 
-    if not fn.updateManagement(dealer, { settings = settings }) then return fn.fail(Kora.lang('s.errors.settings_save_failed')) end
+    if not fn.updateManagement(dealer, { settings = settings }) then
+        return fn.fail(Kora.lang('s.errors.settings_save_failed'))
+    end
     return settings
 end
 
@@ -165,10 +215,14 @@ local function insidePolygon(x, y, points)
 end
 
 local function insideZone(zone, coords)
-    if type(zone) ~= 'table' or type(zone.points) ~= 'table' or #zone.points < 3 then return false end
+    if type(zone) ~= 'table' or type(zone.points) ~= 'table' or #zone.points < 3 then
+        return false
+    end
 
     local x, y, z = tonumber(coords.x), tonumber(coords.y), tonumber(coords.z)
-    if not (x and y and z) or not insidePolygon(x, y, zone.points) then return false end
+    if not (x and y and z) or not insidePolygon(x, y, zone.points) then
+        return false
+    end
 
     local half = (tonumber(zone.thickness) or 4.0) / 2
     local minZ, maxZ = math.huge, -math.huge
@@ -184,20 +238,28 @@ local function coordKey(coords)
 end
 
 local function validateNewEntries(record, field, list)
-    if type(list) ~= 'table' then return false, Kora.lang('s.errors.invalid_list', fieldNames[field]) end
+    if type(list) ~= 'table' then
+        return false, Kora.lang('s.errors.invalid_list', fieldNames[field])
+    end
     if #list > fn.fieldLimits[field] then
         return false, Kora.lang('s.errors.list_limit', fieldNames[field], fn.fieldLimits[field])
     end
 
     local existing = {}
-    for _, entry in ipairs(record[field]) do existing[coordKey(entry.coords)] = true end
+    for _, entry in ipairs(record[field]) do
+        existing[coordKey(entry.coords)] = true
+    end
 
     for _, entry in ipairs(list) do
         local coords = type(entry) == 'table' and entry.coords
-        if type(coords) ~= 'table' then return false, Kora.lang('s.errors.invalid_list', fieldNames[field]) end
+        if type(coords) ~= 'table' then
+            return false, Kora.lang('s.errors.invalid_list', fieldNames[field])
+        end
 
         if not existing[coordKey(coords)] then
-            if not record.zone then return false, Kora.lang('s.errors.no_zone') end
+            if not record.zone then
+                return false, Kora.lang('s.errors.no_zone')
+            end
             if not insideZone(record.zone, coords) then
                 return false, Kora.lang('s.errors.inside_zone', fieldNames[field])
             end
@@ -208,8 +270,12 @@ end
 
 local function savePlacement(src, dealer, index, patch)
     local record, err = authorize(src, dealer, index, 'employee')
-    if not record then return fn.fail(err) end
-    if type(patch) ~= 'table' then return fn.fail(Kora.lang('s.errors.nothing_to_save')) end
+    if not record then
+        return fn.fail(err)
+    end
+    if type(patch) ~= 'table' then
+        return fn.fail(Kora.lang('s.errors.nothing_to_save'))
+    end
 
     local owner = fn.isOwner(src, dealer)
     local allowed = {}
@@ -220,7 +286,9 @@ local function savePlacement(src, dealer, index, patch)
             end
 
             local valid, reason = validateNewEntries(record, field, patch[field])
-            if not valid then return fn.fail(reason) end
+            if not valid then
+                return fn.fail(reason)
+            end
 
             -- Management zones are the only way in to this menu, so the last one can never be removed.
             if field == 'managementZones' and #patch[field] < 1 then
@@ -229,18 +297,26 @@ local function savePlacement(src, dealer, index, patch)
             allowed[field] = patch[field]
         end
     end
-    if next(allowed) == nil then return fn.fail(Kora.lang('s.errors.nothing_to_save')) end
+    if next(allowed) == nil then
+        return fn.fail(Kora.lang('s.errors.nothing_to_save'))
+    end
 
     return fn.patchDealership(dealer, allowed)
 end
 
 local function depositFunds(src, dealer, index, amount)
     local record, err = authorize(src, dealer, index, 'owner')
-    if not record then return fn.fail(err) end
-    if not fn.rateLimit(src, 'funds', Config.rateLimits.funds) then return fn.fail(Kora.lang('s.errors.slow_down')) end
+    if not record then
+        return fn.fail(err)
+    end
+    if not fn.rateLimit(src, 'funds', Config.rateLimits.funds) then
+        return fn.fail(Kora.lang('s.errors.slow_down'))
+    end
 
     amount = fn.toAmount(amount, Config.maxBalance)
-    if not amount then return fn.fail(Kora.lang('s.errors.amount_invalid')) end
+    if not amount then
+        return fn.fail(Kora.lang('s.errors.amount_invalid'))
+    end
     if fn.management(dealer).balance + amount > Config.maxBalance then
         return fn.fail(Kora.lang('s.errors.balance_limit'))
     end
@@ -264,19 +340,31 @@ end
 
 local function withdrawFunds(src, dealer, index, amount)
     local record, err = authorize(src, dealer, index, 'owner')
-    if not record then return fn.fail(err) end
-    if not fn.rateLimit(src, 'funds', Config.rateLimits.funds) then return fn.fail(Kora.lang('s.errors.slow_down')) end
+    if not record then
+        return fn.fail(err)
+    end
+    if not fn.rateLimit(src, 'funds', Config.rateLimits.funds) then
+        return fn.fail(Kora.lang('s.errors.slow_down'))
+    end
 
     amount = fn.toAmount(amount, Config.maxBalance)
-    if not amount then return fn.fail(Kora.lang('s.errors.amount_invalid')) end
+    if not amount then
+        return fn.fail(Kora.lang('s.errors.amount_invalid'))
+    end
 
     local data = fn.management(dealer)
-    if data.balance < amount then return fn.fail(Kora.lang('s.errors.dealership_funds')) end
+    if data.balance < amount then
+        return fn.fail(Kora.lang('s.errors.dealership_funds'))
+    end
 
     local balance = data.balance - amount
     local cid = fn.citizenId(src)
-    if not cid then return fn.fail(Kora.lang('s.errors.withdrawal_failed')) end
-    if not fn.updateManagement(dealer, { balance = balance }) then return fn.fail(Kora.lang('s.errors.withdrawal_failed')) end
+    if not cid then
+        return fn.fail(Kora.lang('s.errors.withdrawal_failed'))
+    end
+    if not fn.updateManagement(dealer, { balance = balance }) then
+        return fn.fail(Kora.lang('s.errors.withdrawal_failed'))
+    end
 
     if not fn.creditPlayer(dealer, src, cid, 'bank', amount, 'Dealership withdrawal') then
         return fn.fail(Kora.lang('s.errors.withdrawal_failed'))
@@ -286,13 +374,19 @@ end
 
 local function orderVehicle(src, dealer, index, model, quantity)
     local record, err = authorize(src, dealer, index, 'orderVehicles')
-    if not record then return fn.fail(err) end
+    if not record then
+        return fn.fail(err)
+    end
 
     local amount = fn.toAmount(quantity, Config.maxOrderQuantity)
-    if not amount then return fn.fail(Kora.lang('s.errors.order_quantity', Config.maxOrderQuantity)) end
+    if not amount then
+        return fn.fail(Kora.lang('s.errors.order_quantity', Config.maxOrderQuantity))
+    end
 
     local entry = fn.findVehicle(record, model)
-    if not entry then return fn.fail(Kora.lang('s.errors.vehicle_not_sold')) end
+    if not entry then
+        return fn.fail(Kora.lang('s.errors.vehicle_not_sold'))
+    end
     if (tonumber(entry.stock) or 0) + amount > Config.maxStock then
         return fn.fail(Kora.lang('s.errors.stock_limit', Config.maxStock))
     end
@@ -305,9 +399,14 @@ local function orderVehicle(src, dealer, index, model, quantity)
 
     local statements = {}
     local stock = fn.stageStock(dealer, entry.model, amount, statements)
-    if not stock then return fn.fail(Kora.lang('s.errors.stock_limit', Config.maxStock)) end
-    local management = fn.stageManagement(dealer, { balance = data.balance - cost, spent = data.spent + cost }, statements)
-    if not fn.commitSaleWrites(dealer, statements) then return fn.fail(Kora.lang('s.errors.order_save_failed')) end
+    if not stock then
+        return fn.fail(Kora.lang('s.errors.stock_limit', Config.maxStock))
+    end
+    local management =
+        fn.stageManagement(dealer, { balance = data.balance - cost, spent = data.spent + cost }, statements)
+    if not fn.commitSaleWrites(dealer, statements) then
+        return fn.fail(Kora.lang('s.errors.order_save_failed'))
+    end
     management()
     stock()
     return { record = Dealerships[dealer], cost = cost, amount = amount }
@@ -324,7 +423,9 @@ local function offerView(record, row)
         terms = row.offer_text or '',
         offeror = row.offeror_name or row.offeror,
         status = row.status,
-        handledBy = row.acceptor == 'system' and Kora.lang('c.management.offers.autoAccepted') or row.acceptor_name or row.acceptor,
+        handledBy = row.acceptor == 'system' and Kora.lang('c.management.offers.autoAccepted')
+            or row.acceptor_name
+            or row.acceptor,
         expiry = row.expiry_text,
     }
 end
@@ -334,17 +435,23 @@ local function loadOffers(record)
     local result = { pending = {}, history = {} }
 
     local pending = Kora.sql.query(offerSelect:gsub('{op}', '='), { record.id, 'pending', limit }) or {}
-    for _, row in ipairs(pending) do result.pending[#result.pending + 1] = offerView(record, row) end
+    for _, row in ipairs(pending) do
+        result.pending[#result.pending + 1] = offerView(record, row)
+    end
 
     local history = Kora.sql.query(offerSelect:gsub('{op}', '<>'), { record.id, 'pending', limit }) or {}
-    for _, row in ipairs(history) do result.history[#result.history + 1] = offerView(record, row) end
+    for _, row in ipairs(history) do
+        result.history[#result.history + 1] = offerView(record, row)
+    end
 
     return result
 end
 
 local function getOffers(src, dealer, index)
     local record, err = authorize(src, dealer, index, 'handleOffers')
-    if not record then return fn.fail(err) end
+    if not record then
+        return fn.fail(err)
+    end
     return loadOffers(record)
 end
 
@@ -359,37 +466,52 @@ end
 
 local function settleOffer(dealer, id, decision, acceptor)
     local record = Dealerships[dealer]
-    if not record or record.type ~= 'owned' then return false, Kora.lang('s.errors.not_owned'), record ~= nil end
+    if not record or record.type ~= 'owned' then
+        return false, Kora.lang('s.errors.not_owned'), record ~= nil
+    end
 
     local rows = Kora.sql.query(
         'SELECT * FROM `kora_dealership_offers` WHERE `id` = ? AND `dealership_id` = ? AND `status` = ?',
         { id, dealer, 'pending' }
     )
     local offer = rows and rows[1]
-    if not offer then return fn.fail(Kora.lang('s.errors.offer_handled')) end
+    if not offer then
+        return fn.fail(Kora.lang('s.errors.offer_handled'))
+    end
 
     if decision == 'deny' then
-        if fn.commitSaleWrites(dealer, { offerDecision(id, dealer, 'denied', acceptor) }) then return true end
+        if fn.commitSaleWrites(dealer, { offerDecision(id, dealer, 'denied', acceptor) }) then
+            return true
+        end
         return fn.fail(Kora.lang('s.errors.offer_handled'))
     end
 
     local entry = fn.findVehicle(record, offer.model)
-    if not entry then return false, Kora.lang('s.errors.vehicle_no_longer_sold'), true end
+    if not entry then
+        return false, Kora.lang('s.errors.vehicle_no_longer_sold'), true
+    end
 
     local price = math.floor(tonumber(offer.offer_price) or 0)
     local statements = { offerDecision(id, dealer, 'accepted', acceptor) }
     local stock = fn.stageStock(dealer, offer.model, -1, statements)
-    if not stock then return false, Kora.lang('s.errors.stock_empty'), true end
+    if not stock then
+        return false, Kora.lang('s.errors.stock_empty'), true
+    end
     local data = fn.management(dealer)
-    local management = fn.stageManagement(dealer, { balance = data.balance + price, income = data.income + price }, statements)
+    local management =
+        fn.stageManagement(dealer, { balance = data.balance + price, income = data.income + price }, statements)
     local paid, insufficient = fn.takeCash(offer.offeror, price)
-    if not paid then return false, Kora.lang('s.errors.offeror_cannot_afford'), insufficient end
+    if not paid then
+        return false, Kora.lang('s.errors.offeror_cannot_afford'), insufficient
+    end
 
     local delivered, reason = fn.deliverSale(dealer, offer.offeror, offer.model, nil, statements, stock, management)
     if not delivered then
         if reason ~= 'indeterminate' then
             local refunded, credited = pcall(fn.giveCash, offer.offeror, price)
-            if refunded and credited then return fn.fail(Kora.lang('s.errors.offer_delivery_failed')) end
+            if refunded and credited then
+                return fn.fail(Kora.lang('s.errors.offer_delivery_failed'))
+            end
         end
         fn.flagSettlement(dealer, ('offer %d, buyer %s, cash %d'):format(id, offer.offeror, price))
         return fn.fail(Kora.lang('s.errors.sale_failed'))
@@ -399,14 +521,20 @@ end
 
 local function resolveOffer(src, dealer, index, offerId, decision)
     local record, err = authorize(src, dealer, index, 'handleOffers')
-    if not record then return fn.fail(err) end
+    if not record then
+        return fn.fail(err)
+    end
 
     local number = tonumber(offerId)
     local id = number and math.tointeger(number)
-    if not decisions[decision] or not id then return fn.fail(Kora.lang('s.errors.offer_invalid')) end
+    if not decisions[decision] or not id then
+        return fn.fail(Kora.lang('s.errors.offer_invalid'))
+    end
 
     local ok, reason = settleOffer(dealer, id, decision, fn.citizenId(src))
-    if not ok then return fn.fail(reason) end
+    if not ok then
+        return fn.fail(reason)
+    end
     return loadOffers(record)
 end
 
@@ -417,7 +545,9 @@ local function processDueOffers()
         'SELECT `id`, `dealership_id` FROM `kora_dealership_offers` WHERE `status` = ? AND `auto_accept_at` <= NOW() AND `id` > ? ORDER BY `id` LIMIT 20',
         { 'pending', dueCursor }
     )
-    if not due then return end
+    if not due then
+        return
+    end
 
     for _, row in ipairs(due) do
         dueCursor = row.id
@@ -428,14 +558,22 @@ local function processDueOffers()
             end
         end)
     end
-    if #due < 20 then dueCursor = 0 end
+    if #due < 20 then
+        dueCursor = 0
+    end
 end
 
 local function autoAcceptLoop()
     while true do
         Wait(math.max(10, tonumber(Config.autoConfirmCheckSeconds) or 60) * 1000)
         local ok, err = pcall(processDueOffers)
-        if not ok then Kora.logging.error('offers.auto_accept_failed', 'Auto-accepting due offers failed', { error = tostring(err) }) end
+        if not ok then
+            Kora.logging.error(
+                'offers.auto_accept_failed',
+                'Auto-accepting due offers failed',
+                { error = tostring(err) }
+            )
+        end
     end
 end
 

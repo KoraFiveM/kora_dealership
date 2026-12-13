@@ -10,11 +10,15 @@ local opening = false
 local function stockedVehicleOptions()
     local stocked = {}
     for _, vehicle in ipairs(context.vehicles) do
-        if fn.toInt(vehicle.stock) > 0 then stocked[#stocked + 1] = vehicle end
+        if fn.toInt(vehicle.stock) > 0 then
+            stocked[#stocked + 1] = vehicle
+        end
     end
     table.sort(stocked, function(a, b)
         local nameA, nameB = fn.vehicleName(a):lower(), fn.vehicleName(b):lower()
-        if nameA ~= nameB then return nameA < nameB end
+        if nameA ~= nameB then
+            return nameA < nameB
+        end
         return a.model < b.model
     end)
 
@@ -22,7 +26,12 @@ local function stockedVehicleOptions()
     for _, vehicle in ipairs(stocked) do
         options[#options + 1] = {
             value = vehicle.model,
-            label = Kora.lang('c.sales.stockItem', fn.vehicleName(vehicle), fn.toInt(vehicle.price), fn.toInt(vehicle.stock)),
+            label = Kora.lang(
+                'c.sales.stockItem',
+                fn.vehicleName(vehicle),
+                fn.toInt(vehicle.price),
+                fn.toInt(vehicle.stock)
+            ),
         }
     end
     return options
@@ -31,7 +40,10 @@ end
 local function customerOptions()
     local options = {}
     for _, customer in ipairs(context.nearby) do
-        options[#options + 1] = { value = tostring(customer.source), label = Kora.lang('c.sales.customerLabel', customer.name, customer.source) }
+        options[#options + 1] = {
+            value = tostring(customer.source),
+            label = Kora.lang('c.sales.customerLabel', customer.name, customer.source),
+        }
     end
     return options
 end
@@ -45,14 +57,37 @@ local function sellForm(vehicleOptions, customers)
     end
 
     return {
-        type = 'form', id = 'sell',
+        type = 'form',
+        id = 'sell',
         description = entry and Kora.lang('c.sales.allowedPriceRange', minPrice, maxPrice) or nil,
         fields = {
-            { id = 'customer', label = Kora.lang('c.sales.customer'), type = 'select', options = customers, required = true },
-            { id = 'model', label = Kora.lang('c.sales.vehicle'), type = 'select', options = vehicleOptions, default = model, required = true,
-                searchable = true, placeholder = Kora.lang('c.sales.searchPlaceholder') },
-            { id = 'price', label = Kora.lang('c.sales.price'), type = 'range', min = minPrice, max = maxPrice, step = 1,
-                default = entry and fn.toInt(entry.price) or minPrice, required = true },
+            {
+                id = 'customer',
+                label = Kora.lang('c.sales.customer'),
+                type = 'select',
+                options = customers,
+                required = true,
+            },
+            {
+                id = 'model',
+                label = Kora.lang('c.sales.vehicle'),
+                type = 'select',
+                options = vehicleOptions,
+                default = model,
+                required = true,
+                searchable = true,
+                placeholder = Kora.lang('c.sales.searchPlaceholder'),
+            },
+            {
+                id = 'price',
+                label = Kora.lang('c.sales.price'),
+                type = 'range',
+                min = minPrice,
+                max = maxPrice,
+                step = 1,
+                default = entry and fn.toInt(entry.price) or minPrice,
+                required = true,
+            },
         },
         action = { id = 'sell:confirm', label = Kora.lang('c.sales.offerToCustomer') },
     }
@@ -71,8 +106,14 @@ local function sellView()
     end
 
     return {
-        id = 'sell', label = Kora.lang('c.sales.header'), icon = 'Car',
-        content = { title = Kora.lang('c.sales.header'), description = Kora.lang('c.sales.description'), blocks = { block } },
+        id = 'sell',
+        label = Kora.lang('c.sales.header'),
+        icon = 'Car',
+        content = {
+            title = Kora.lang('c.sales.header'),
+            description = Kora.lang('c.sales.description'),
+            blocks = { block },
+        },
     }
 end
 
@@ -83,7 +124,9 @@ end
 local refresh, fail = fn.appRefresher(APP_ID, buildNavigation)
 
 local function onAction(actionId, actionContext)
-    if not dealerId then return { close = true } end
+    if not dealerId then
+        return { close = true }
+    end
     local values = actionContext and actionContext.value or {}
 
     if actionId == 'sell:confirm' then
@@ -92,9 +135,20 @@ local function onAction(actionId, actionContext)
             message = Kora.lang('c.sales.confirmOffer'),
             confirmLabel = Kora.lang('c.sales.offerToCustomer'),
         })
-        if not confirmation or not confirmation.confirmed then return {} end
-        local sale, err = Kora.callback.trigger('kora_dealership:sales:confirm', dealerId, indexId, values.customer, values.model, values.price)
-        if not sale then return fail(err or Kora.lang('c.sales.noComplete')) end
+        if not confirmation or not confirmation.confirmed then
+            return {}
+        end
+        local sale, err = Kora.callback.trigger(
+            'kora_dealership:sales:confirm',
+            dealerId,
+            indexId,
+            values.customer,
+            values.model,
+            values.price
+        )
+        if not sale then
+            return fail(err or Kora.lang('c.sales.noComplete'))
+        end
 
         fn.notify(Kora.lang('c.sales.sold', sale.customer, sale.amount), 'success')
         return { close = true }
@@ -104,7 +158,9 @@ local function onAction(actionId, actionContext)
 end
 
 local function onChange(actionId, changeContext)
-    if actionId ~= 'sell:confirm' then return end
+    if actionId ~= 'sell:confirm' then
+        return
+    end
 
     local newModel = changeContext.value and changeContext.value.model
     if newModel and newModel ~= selectedModel then
@@ -115,12 +171,23 @@ end
 
 Kora.callback.register('kora_dealership:sales:confirmPurchase', function(details)
     details = type(details) == 'table' and details or {}
-    local answer = Kora.nui.openInputDialog({
-        { id = 'payment', label = Kora.lang('c.sales.payWith'), type = 'select', options = Config.paymentMethods, required = true },
-    }, Kora.lang('c.sales.buy', details.vehicle or Kora.lang('c.sales.vehicleFallback'), details.price),
-       Kora.lang('c.sales.isOffering', details.seller or Kora.lang('c.sales.dealerFallback')))
+    local answer = Kora.nui.openInputDialog(
+        {
+            {
+                id = 'payment',
+                label = Kora.lang('c.sales.payWith'),
+                type = 'select',
+                options = Config.paymentMethods,
+                required = true,
+            },
+        },
+        Kora.lang('c.sales.buy', details.vehicle or Kora.lang('c.sales.vehicleFallback'), details.price),
+        Kora.lang('c.sales.isOffering', details.seller or Kora.lang('c.sales.dealerFallback'))
+    )
 
-    if not answer or answer.cancelled then return { confirmed = false } end
+    if not answer or answer.cancelled then
+        return { confirmed = false }
+    end
     return { confirmed = true, payment = answer.values.payment }
 end)
 
@@ -138,12 +205,16 @@ Kora.nui.registerApp({
 })
 
 local function openSales(dealer, index)
-    if opening then return end
+    if opening then
+        return
+    end
     opening = true
 
     fn.withCleanup(function()
         local result, err = Kora.callback.trigger('kora_dealership:sales:open', dealer, index)
-        if not result then return fn.notify(err or Kora.lang('c.sales.cantOpen')) end
+        if not result then
+            return fn.notify(err or Kora.lang('c.sales.cantOpen'))
+        end
 
         dealerId, context, indexId = dealer, result, index
         local firstOption = stockedVehicleOptions()[1]

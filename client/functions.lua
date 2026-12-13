@@ -1,7 +1,9 @@
 fn = {}
 
 function fn.waitForDealerships()
-    repeat Wait(100) until GlobalState.Dealerships ~= nil
+    repeat
+        Wait(100)
+    until GlobalState.Dealerships ~= nil
 end
 
 function fn.notify(message, tone)
@@ -27,10 +29,7 @@ end
 function fn.isOwner(dealer)
     local citizenId = playerCitizenId()
     local dealership = GlobalState.Dealerships and GlobalState.Dealerships[dealer]
-    return citizenId ~= nil
-        and dealership ~= nil
-        and dealership.type == 'owned'
-        and citizenId == dealership.owner
+    return citizenId ~= nil and dealership ~= nil and dealership.type == 'owned' and citizenId == dealership.owner
 end
 
 function fn.isStaff(dealer)
@@ -47,7 +46,9 @@ end
 
 function fn.findVehicle(vehicles, model)
     for _, vehicle in ipairs(vehicles or {}) do
-        if vehicle.model == model then return vehicle end
+        if vehicle.model == model then
+            return vehicle
+        end
     end
 end
 
@@ -61,7 +62,9 @@ end
 
 function fn.copyList(list)
     local copy = {}
-    for _, entry in ipairs(list or {}) do copy[#copy + 1] = entry end
+    for _, entry in ipairs(list or {}) do
+        copy[#copy + 1] = entry
+    end
     return copy
 end
 
@@ -74,7 +77,9 @@ end
 function fn.removedAt(list, index)
     local kept = {}
     for position, entry in ipairs(list or {}) do
-        if tostring(position) ~= tostring(index) then kept[#kept + 1] = entry end
+        if tostring(position) ~= tostring(index) then
+            kept[#kept + 1] = entry
+        end
     end
     return kept
 end
@@ -95,7 +100,9 @@ end
 
 function fn.emptyView(id, label, icon, title, message)
     return {
-        id = id, label = label, icon = icon,
+        id = id,
+        label = label,
+        icon = icon,
         content = { title = title, blocks = { { type = 'empty', title = message } } },
     }
 end
@@ -103,32 +110,48 @@ end
 function fn.withCleanup(body, cleanup)
     local ok, err = pcall(body)
     cleanup()
-    if not ok then error(err, 0) end
+    if not ok then
+        error(err, 0)
+    end
 end
 
 local aimTools = {
-    placements = function(values) return { field = 'placements', object = values.model, model = values.model } end,
-    spawns = function() return { field = 'spawns', object = 'asbo' } end,
-    management = function() return { field = 'managementZones' } end,
-    sales = function() return { field = 'saleZones' } end,
+    placements = function(values)
+        return { field = 'placements', object = values.model, model = values.model }
+    end,
+    spawns = function()
+        return { field = 'spawns', object = 'asbo' }
+    end,
+    management = function()
+        return { field = 'managementZones' }
+    end,
+    sales = function()
+        return { field = 'saleZones' }
+    end,
 }
 
 function fn.aimToolFor(actionId, values)
     local name = actionId:match('^(%a+):add$')
     local build = name and aimTools[name]
-    if build then return build(values or {}), name end
+    if build then
+        return build(values or {}), name
+    end
 end
 
 function fn.runAimTool(tool, record, save)
     local aimed = Kora.raycast.getCoords(tool.object and { type = 'object', object = tool.object } or {})
-    if not aimed then return end
+    if not aimed then
+        return
+    end
     save({ [tool.field] = fn.appended(record[tool.field], { model = tool.model, coords = aimed.coords }) })
 end
 
 function fn.removeFromList(actionId, record)
     local name, index = actionId:match('^(%a+):remove:(%d+)$')
     local tool = name and aimTools[name] and aimTools[name]({})
-    if tool then return tool.field, fn.removedAt(record[tool.field], index) end
+    if tool then
+        return tool.field, fn.removedAt(record[tool.field], index)
+    end
 end
 
 function fn.waitForNetworkVehicle(netId, timeoutMs)
@@ -137,7 +160,9 @@ function fn.waitForNetworkVehicle(netId, timeoutMs)
         Wait(50)
         waited = waited + 50
     end
-    if not NetworkDoesEntityExistWithNetworkId(netId) then return nil end
+    if not NetworkDoesEntityExistWithNetworkId(netId) then
+        return nil
+    end
 
     local vehicle = NetworkGetEntityFromNetworkId(netId)
     return DoesEntityExist(vehicle) and vehicle or nil
@@ -149,7 +174,9 @@ function fn.keepTargetZones(options)
 
     local function removeZones(dealer)
         for _, zoneId in ipairs(zoneIds[dealer] or {}) do
-            pcall(function() exports.kora_target:removeZone(zoneId) end)
+            pcall(function()
+                exports.kora_target:removeZone(zoneId)
+            end)
         end
         zoneIds[dealer], signatures[dealer] = nil, nil
     end
@@ -162,8 +189,14 @@ function fn.keepTargetZones(options)
                 {
                     icon = options.icon,
                     label = options.label,
-                    canInteract = function() return options.canInteract(dealer) end,
-                    onSelect = function() CreateThread(function() options.open(dealer, index) end) end,
+                    canInteract = function()
+                        return options.canInteract(dealer)
+                    end,
+                    onSelect = function()
+                        CreateThread(function()
+                            options.open(dealer, index)
+                        end)
+                    end,
                 },
             },
         })
@@ -176,7 +209,11 @@ function fn.keepTargetZones(options)
             if ok and zoneId then
                 zoneIds[dealer][#zoneIds[dealer] + 1] = zoneId
             elseif not ok then
-                Kora.logging.warn('target.add_failed', 'Could not add a dealership target', { label = tostring(options.label), error = tostring(zoneId) })
+                Kora.logging.warn(
+                    'target.add_failed',
+                    'Could not add a dealership target',
+                    { label = tostring(options.label), error = tostring(zoneId) }
+                )
             end
         end
     end
@@ -195,7 +232,9 @@ function fn.keepTargetZones(options)
         end
 
         for dealer in pairs(signatures) do
-            if not dealerships[dealer] then removeZones(dealer) end
+            if not dealerships[dealer] then
+                removeZones(dealer)
+            end
         end
     end
 
@@ -206,13 +245,19 @@ function fn.keepTargetZones(options)
     end)
 
     AddEventHandler('onResourceStop', function(resource)
-        if resource ~= GetCurrentResourceName() then return end
-        for dealer in pairs(zoneIds) do removeZones(dealer) end
+        if resource ~= GetCurrentResourceName() then
+            return
+        end
+        for dealer in pairs(zoneIds) do
+            removeZones(dealer)
+        end
     end)
 end
 
 function fn.getVehicleImage(vehicle)
     local vehData = exports.kora_core:getShared('vehicles', vehicle)
-    if not vehData then return nil end
+    if not vehData then
+        return nil
+    end
     return vehData.image or ('https://docs-backend.fivem.net/vehicles/%s.webp'):format(vehicle)
 end
