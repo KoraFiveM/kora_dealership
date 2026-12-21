@@ -131,7 +131,7 @@ return {
                 delete = {
                     danger = 'Danger Zone',
                     delete = 'Delete dealership',
-                }
+                },
             },
             zone = {
                 header = 'Zone Management',
@@ -147,7 +147,6 @@ return {
                     redraw = 'Redraw zone',
                     clear = 'Clear zone',
                 },
-
             },
             vehicles = {
                 header = 'Vehicle Management',
@@ -208,7 +207,7 @@ return {
                 addLabel = 'Add sale zone',
                 listTitle = 'Current sale zones',
                 empty = 'No sale zones yet.',
-            }
+            },
         },
         customer = {
             swapDescription = 'Display this vehicle here instead. Everyone sees it; nothing is saved.',
@@ -251,7 +250,7 @@ return {
                 error = 'Could not update the display vehicle.',
                 success = 'Display vehicle updated.',
             },
-            target = 'Browse dealership'
+            target = 'Browse dealership',
         },
         management = {
             title = 'Dealership Management',
@@ -260,10 +259,10 @@ return {
                 error = 'Could not place the order.',
                 stockDesc = 'In Stock: %d ·  $%d each wholesale',
                 vehData = '%s  ·  $%d each',
-                description = 'Restock vehicles from this dealership\'s vehicle list.',
+                description = "Restock vehicles from this dealership's vehicle list.",
                 placeOrder = 'Place order',
-                confirmOrder = 'Place this order? The cost is taken from the dealership\'s funds.',
-                formDesc = 'Paid from the dealership\'s funds (balance: $%d). Up to %d per order, %d in stock per vehicle.',
+                confirmOrder = "Place this order? The cost is taken from the dealership's funds.",
+                formDesc = "Paid from the dealership's funds (balance: $%d). Up to %d per order, %d in stock per vehicle.",
                 vehLabel = 'Vehicle',
                 quantityLabel = 'Quantity',
                 noVehs = 'This dealership has no vehicles to order. Ask an admin to add some.',
@@ -303,8 +302,8 @@ return {
                 totalSpent = 'Total spent',
                 deposit = 'Deposit funds',
                 withdraw = 'Withdraw funds',
-                depositDesc = 'Move money from your own bank account into the dealership\'s funds.',
-                withdrawDesc = 'Move money from the dealership\'s funds into your own bank account.',
+                depositDesc = "Move money from your own bank account into the dealership's funds.",
+                withdrawDesc = "Move money from the dealership's funds into your own bank account.",
                 depositSuccess = 'Funds deposited successfully.',
                 withdrawSuccess = 'Funds withdrawn successfully.',
                 error = 'Could not update the funds.',
@@ -313,7 +312,7 @@ return {
                 header = 'Business Settings',
                 description = 'Manage the settings of this dealership.',
                 maxPriceOverride = 'Max price override (%)',
-                maxPriceOverrideDescription = 'How far, in percent, staff may adjust a vehicle\'s price.',
+                maxPriceOverrideDescription = "How far, in percent, staff may adjust a vehicle's price.",
                 commission = 'Commission (%)',
                 commissionDescription = 'Share of a sale paid to the employee who made it.',
                 employeeDiscount = 'Employee discount (%)',
@@ -324,7 +323,7 @@ return {
             },
             offers = {
                 header = 'Customer Offers',
-                description = 'View and manage offers made by customers on this dealership\'s vehicles.',
+                description = "View and manage offers made by customers on this dealership's vehicles.",
                 refresh = 'Refresh offers',
                 pending = 'Pending offers (%d)',
                 history = 'Offer history (%d)',
@@ -355,7 +354,7 @@ return {
             noAccess = 'You do not have access to this management section.',
             loadOffersError = 'Could not load offers.',
             unavailable = 'This dealership is no longer available.',
-            target = 'Open Dealer Management'
+            target = 'Open Dealer Management',
         },
         sales = {
             header = 'Sell A Vehicle',
@@ -381,5 +380,5 @@ return {
             stockItem = '%s · $%d · %d in stock',
             customerLabel = '%s (#%d)',
         },
-    }
+    },
 }

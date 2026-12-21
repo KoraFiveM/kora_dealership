@@ -14,8 +14,12 @@ local operationSequence = 0
 
 -- Keep cached dealer snapshots stable across awaited writes.
 function fn.withDealerWrite(dealer, action, ...)
-    if type(dealer) ~= 'string' then return fn.fail(Kora.lang('s.errors.unknown_dealership')) end
-    if writing[dealer] or uncertain[dealer] then return fn.fail(Kora.lang('s.errors.sale_wait')) end
+    if type(dealer) ~= 'string' then
+        return fn.fail(Kora.lang('s.errors.unknown_dealership'))
+    end
+    if writing[dealer] or uncertain[dealer] then
+        return fn.fail(Kora.lang('s.errors.sale_wait'))
+    end
     writing[dealer] = true
     local ok, result, message = pcall(action, ...)
     writing[dealer] = nil
@@ -34,7 +38,11 @@ end
 
 function fn.flagSettlement(dealer, detail)
     uncertain[dealer] = true
-    Kora.logging.error('dealer.settlement_needs_review', 'Settlement needs review; writes are paused until restart', { dealer = dealer, detail = tostring(detail) })
+    Kora.logging.error(
+        'dealer.settlement_needs_review',
+        'Settlement needs review; writes are paused until restart',
+        { dealer = dealer, detail = tostring(detail) }
+    )
 end
 
 function fn.commitSaleWrites(dealer, statements)
@@ -45,7 +53,9 @@ function fn.commitSaleWrites(dealer, statements)
         fingerprint = json.encode(statements),
     }
     local called, outcome, err = pcall(Kora.sql.transactionChecked, statements, operation)
-    if called and outcome and outcome.success then return true end
+    if called and outcome and outcome.success then
+        return true
+    end
     if not called or not outcome or outcome.code == 'indeterminate' then
         fn.flagSettlement(dealer, tostring(err or (type(outcome) == 'table' and outcome.message) or outcome))
         return false, 'indeterminate'
@@ -62,7 +72,9 @@ function fn.fail(message)
 end
 
 function fn.decode(value, fallback)
-    if type(value) ~= 'string' or value == '' then return fallback end
+    if type(value) ~= 'string' or value == '' then
+        return fallback
+    end
     local ok, decoded = pcall(json.decode, value)
     return (ok and type(decoded) == 'table' and decoded) or fallback
 end
@@ -72,20 +84,23 @@ function fn.copy(value)
 end
 
 function fn.trim(value, max)
-    if type(value) ~= 'string' or not value:match('%S') then return nil end
+    if type(value) ~= 'string' or not value:match('%S') then
+        return nil
+    end
     return value:match('^%s*(.-)%s*$'):sub(1, max)
 end
 
 -- Whole-number amount in [1, max], or nil. Rejects floats, NaN, inf and non-numbers.
 function fn.toAmount(value, max)
     local number = tonumber(value)
-    if not number or number ~= number or number < 1 or number > max then return nil end
+    if not number or number ~= number or number < 1 or number > max then
+        return nil
+    end
     return math.tointeger(math.floor(number))
 end
 
 function fn.isAdmin(src)
-    return IsPlayerAceAllowed(src, Config.adminPermission or 'admin')
-        or IsPlayerAceAllowed(src, 'kora_core.admin')   
+    return IsPlayerAceAllowed(src, Config.adminPermission or 'admin') or IsPlayerAceAllowed(src, 'kora_core.admin')
 end
 
 -- Validates a client-supplied list index and the player's distance to that point.
@@ -95,8 +110,12 @@ function fn.nearPoint(src, record, field, index, dist)
     local number = tonumber(index)
     index = number and math.tointeger(number)
     local point = list and index and list[index]
-    if not point then return false, Kora.lang('s.errors.invalid_location') end
-    if not Kora.distance.player(src, point.coords, dist) then return false, Kora.lang('s.errors.too_far') end
+    if not point then
+        return false, Kora.lang('s.errors.invalid_location')
+    end
+    if not Kora.distance.player(src, point.coords, dist) then
+        return false, Kora.lang('s.errors.too_far')
+    end
     return true
 end
 
@@ -106,7 +125,9 @@ local cooldowns = {}
 function fn.rateLimit(src, key, ms)
     local now = GetGameTimer()
     local byKey = cooldowns[src] or {}
-    if byKey[key] and now - byKey[key] < ms then return false end
+    if byKey[key] and now - byKey[key] < ms then
+        return false
+    end
     byKey[key] = now
     cooldowns[src] = byKey
     return true
@@ -151,12 +172,16 @@ end
 -- Money for a citizenid that may be offline. Cash only.
 function fn.takeCash(cid, amount)
     amount = tonumber(amount) or 0
-    if amount <= 0 then return false end
+    if amount <= 0 then
+        return false
+    end
 
     local player = exports.kora_core:getPlayerByCitizenId(cid)
     if player then
         local balance = exports.kora_core:getMoney(player.source, 'cash')
-        if type(balance) == 'number' and balance < amount then return false, true end
+        if type(balance) == 'number' and balance < amount then
+            return false, true
+        end
         return exports.kora_core:removeMoney(player.source, 'cash', amount, 'Dealership offer', true) == true
     end
 
@@ -169,10 +194,14 @@ end
 
 function fn.giveCash(cid, amount)
     amount = tonumber(amount) or 0
-    if amount <= 0 then return false end
+    if amount <= 0 then
+        return false
+    end
 
     local player = exports.kora_core:getPlayerByCitizenId(cid)
-    if player then return exports.kora_core:addMoney(player.source, 'cash', amount, 'Dealership refund', true) end
+    if player then
+        return exports.kora_core:addMoney(player.source, 'cash', amount, 'Dealership refund', true)
+    end
 
     local result = Kora.sql.query(
         'UPDATE `players` SET `money` = JSON_SET(`money`, "$.cash", JSON_EXTRACT(`money`, "$.cash") + ?) WHERE `citizenid` = ?',
@@ -187,24 +216,34 @@ end
 
 function fn.getVehicleData(model)
     local ok, vehicle = pcall(sharedVehicle, model)
-    if not ok or type(vehicle) ~= 'table' then return nil end
+    if not ok or type(vehicle) ~= 'table' then
+        return nil
+    end
 
     local price = tonumber(vehicle.price)
-    if not price or price < 1 then return nil end
+    if not price or price < 1 then
+        return nil
+    end
     return { model = model, name = vehicle.name or model, price = price }
 end
 
 function fn.findVehicle(record, model)
-    if type(model) ~= 'string' then return nil end
+    if type(model) ~= 'string' then
+        return nil
+    end
     model = model:lower()
     for _, entry in ipairs(record.vehicles) do
-        if entry.model == model then return entry end
+        if entry.model == model then
+            return entry
+        end
     end
 end
 
 local function cleanVehicles(list, current, dealershipType)
     local stock = {}
-    for _, entry in ipairs(current) do stock[entry.model] = tonumber(entry.stock) end
+    for _, entry in ipairs(current) do
+        stock[entry.model] = tonumber(entry.stock)
+    end
 
     local result, seen = {}, {}
     for _, entry in ipairs(list) do
@@ -234,19 +273,27 @@ end
 function fn.stageStock(dealer, model, delta, statements)
     local record = Dealerships[dealer]
     local entry = record and fn.findVehicle(record, model)
-    if not entry then return false end
-    if record.type == 'public' then return function() end end
+    if not entry then
+        return false
+    end
+    if record.type == 'public' then
+        return function() end
+    end
 
     local previous = math.floor(tonumber(entry.stock) or 0)
     local updated = previous + delta
-    if updated < 0 or updated > Config.maxStock then return false end
+    if updated < 0 or updated > Config.maxStock then
+        return false
+    end
 
     local vehicles = {}
     for i, vehicle in ipairs(record.vehicles) do
         vehicles[i] = vehicle
         if vehicle == entry then
             local replacement = {}
-            for key, value in pairs(entry) do replacement[key] = value end
+            for key, value in pairs(entry) do
+                replacement[key] = value
+            end
             replacement.stock = updated
             vehicles[i] = replacement
         end
@@ -283,7 +330,9 @@ local function newPlate()
         end
         plate = table.concat(plate)
         local rows = Kora.sql.query('SELECT 1 FROM `player_vehicles` WHERE `plate` = ? LIMIT 1', { plate })
-        if not rows or not rows[1] then return plate end
+        if not rows or not rows[1] then
+            return plate
+        end
     end
 end
 
@@ -299,22 +348,36 @@ end
 -- network id) or a citizenid (a garaged row is written, nothing spawns; returns true). nil on failure.
 function fn.deliverVehicle(target, model, spawn, commit, expectedCid)
     local plate = newPlate()
-    if not plate then return nil end
+    if not plate then
+        return nil
+    end
     commit = commit or Kora.sql.transaction
 
     if type(target) ~= 'number' then
         local saved, reason = commit({ ownershipWrite(target, model, plate, Config.offerVehicleState) })
-        if not saved then return nil, reason end
+        if not saved then
+            return nil, reason
+        end
         local emitted, err = pcall(TriggerEvent, 'qb-vehicleshop:server:onVehiclePurchased', target, model, plate)
-        if not emitted then Kora.logging.error('sale.purchase_event_failed', 'Purchase event handler failed', { plate = plate, error = tostring(err) }) end
+        if not emitted then
+            Kora.logging.error(
+                'sale.purchase_event_failed',
+                'Purchase event handler failed',
+                { plate = plate, error = tostring(err) }
+            )
+        end
         return true
     end
 
     local cid = fn.citizenId(target)
-    if not cid or (expectedCid and cid ~= expectedCid) or not spawn then return nil end
+    if not cid or (expectedCid and cid ~= expectedCid) or not spawn then
+        return nil
+    end
 
     local vehicle = fn.createVehicle(model, spawn.coords)
-    if not vehicle then return nil end
+    if not vehicle then
+        return nil
+    end
 
     SetVehicleNumberPlateText(vehicle, plate)
     local netId = NetworkGetNetworkIdFromEntity(vehicle)
@@ -329,16 +392,26 @@ function fn.deliverVehicle(target, model, spawn, commit, expectedCid)
     end
 
     local keyed, granted = pcall(function()
-        if fn.citizenId(target) ~= cid then return false end
+        if fn.citizenId(target) ~= cid then
+            return false
+        end
         return Kora.bridge.giveKeys(target, plate)
     end)
     if not keyed or granted == false then
         Kora.logging.warn('sale.grant_keys_failed', 'Could not grant keys for a purchased vehicle', { plate = plate })
     end
     local emitted, err = pcall(TriggerEvent, 'qb-vehicleshop:server:onVehiclePurchased', cid, model, plate)
-    if not emitted then Kora.logging.error('sale.purchase_event_failed', 'Purchase event handler failed', { plate = plate, error = tostring(err) }) end
+    if not emitted then
+        Kora.logging.error(
+            'sale.purchase_event_failed',
+            'Purchase event handler failed',
+            { plate = plate, error = tostring(err) }
+        )
+    end
     pcall(function()
-        if fn.citizenId(target) == cid then TaskWarpPedIntoVehicle(GetPlayerPed(target), vehicle, -1) end
+        if fn.citizenId(target) == cid then
+            TaskWarpPedIntoVehicle(GetPlayerPed(target), vehicle, -1)
+        end
     end)
     return netId
 end
@@ -346,11 +419,15 @@ end
 function fn.deliverSale(dealer, target, model, spawn, statements, stock, management, expectedCid)
     local committed = false
     local function commit(writes)
-        for _, write in ipairs(statements) do writes[#writes + 1] = write end
+        for _, write in ipairs(statements) do
+            writes[#writes + 1] = write
+        end
         local saved, reason = fn.commitSaleWrites(dealer, writes)
         if saved then
             committed = true
-            if management then management() end
+            if management then
+                management()
+            end
             stock()
         elseif reason == 'indeterminate' then
             fn.flagSettlement(dealer, ('check ownership for plate %s'):format(writes[1].params[1]))
@@ -358,7 +435,9 @@ function fn.deliverSale(dealer, target, model, spawn, statements, stock, managem
         return saved, reason
     end
     local called, result, reason = pcall(fn.deliverVehicle, target, model, spawn, commit, expectedCid)
-    if called then return result, reason end
+    if called then
+        return result, reason
+    end
     if committed or uncertain[dealer] then
         fn.flagSettlement(dealer, tostring(result))
         return nil, 'indeterminate'
@@ -369,7 +448,9 @@ end
 
 function fn.creditPlayer(dealer, src, cid, account, amount, reason)
     local called, credited = pcall(function()
-        if not cid then return false end
+        if not cid then
+            return false
+        end
         if fn.citizenId(src) ~= cid then
             local player = exports.kora_core:getPlayerByCitizenId(cid)
             src = player and player.source
@@ -377,14 +458,18 @@ function fn.creditPlayer(dealer, src, cid, account, amount, reason)
 
         if src and fn.citizenId(src) == cid then
             local paid = exports.kora_core:addMoney(src, account, amount, reason, true)
-            if paid or fn.citizenId(src) == cid then return paid end
+            if paid or fn.citizenId(src) == cid then
+                return paid
+            end
         end
         -- Offline cash may be inventory-backed. Only recover stored bank credits here.
         if account == 'bank' then
             return exports.kora_core:addOfflineMoney(cid, account, amount)
         end
     end)
-    if called and credited then return true end
+    if called and credited then
+        return true
+    end
     fn.flagSettlement(dealer, ('%s due to %s, %s %d'):format(reason, tostring(cid), account, amount))
     return false
 end
@@ -403,7 +488,9 @@ function fn.getFreeSpawn(spawns, radius)
                 break
             end
         end
-        if not blocked then return spawns[i] end
+        if not blocked then
+            return spawns[i]
+        end
     end
 end
 
@@ -429,8 +516,14 @@ local function managementWrite(dealer, data)
     return {
         sql = 'UPDATE `kora_dealership_management` SET `current_balance` = ?, `income` = ?, `spent` = ?, `sales` = ?, `employees` = ?, `employee_permissions` = ?, `settings` = ? WHERE `dealership_id` = ?',
         params = {
-            data.balance, data.income, data.spent, json.encode(data.sales),
-            json.encode(data.employees), json.encode(data.permissions), json.encode(data.settings), dealer,
+            data.balance,
+            data.income,
+            data.spent,
+            json.encode(data.sales),
+            json.encode(data.employees),
+            json.encode(data.permissions),
+            json.encode(data.settings),
+            dealer,
         },
         expectedRows = 1,
     }
@@ -442,7 +535,9 @@ function fn.management(dealer)
             'INSERT IGNORE INTO `kora_dealership_management` (`dealership_id`, `sales`, `employees`, `employee_permissions`, `settings`) VALUES (?, ?, ?, ?, ?)',
             { dealer, '[]', '[]', '{}', json.encode(defaultSettings) }
         )
-        if not created then return newManagement() end
+        if not created then
+            return newManagement()
+        end
         DealerData[dealer] = DealerData[dealer] or newManagement()
     end
     return DealerData[dealer]
@@ -451,8 +546,12 @@ end
 function fn.stageManagement(dealer, changes, statements)
     local previous = fn.management(dealer)
     local updated = {}
-    for key, value in pairs(previous) do updated[key] = value end
-    for key, value in pairs(changes) do updated[key] = value end
+    for key, value in pairs(previous) do
+        updated[key] = value
+    end
+    for key, value in pairs(changes) do
+        updated[key] = value
+    end
 
     statements[#statements + 1] = managementWrite(dealer, updated)
     return function()
@@ -465,7 +564,9 @@ function fn.updateManagement(dealer, changes)
     local statements = {}
     local publish = fn.stageManagement(dealer, changes, statements)
     local saved, reason = fn.commitSaleWrites(dealer, statements)
-    if not saved then return false, reason end
+    if not saved then
+        return false, reason
+    end
     return publish()
 end
 
@@ -487,7 +588,9 @@ function fn.stageStaffSale(dealer, seller, sale, statements)
         customerName = sale.customerName,
         time = os.time(),
     }
-    if #log > maxSalesLog then table.remove(log, 1) end
+    if #log > maxSalesLog then
+        table.remove(log, 1)
+    end
 
     local employees = fn.copy(data.employees)
     for i = 1, #employees do
@@ -509,11 +612,17 @@ end
 
 local function hasPermission(dealer, cid, action)
     local record = Dealerships[dealer]
-    if not record or not cid then return false end
-    if cid == record.owner then return true end
+    if not record or not cid then
+        return false
+    end
+    if cid == record.owner then
+        return true
+    end
 
     for _, permission in ipairs(fn.management(dealer).permissions[cid] or {}) do
-        if permission == action then return true end
+        if permission == action then
+            return true
+        end
     end
     return false
 end
@@ -526,11 +635,17 @@ end
 -- The owner counts as an employee.
 function fn.isEmployee(src, dealer)
     local cid = fn.citizenId(src)
-    if not cid or not Dealerships[dealer] then return false end
-    if fn.isOwner(src, dealer) then return true end
+    if not cid or not Dealerships[dealer] then
+        return false
+    end
+    if fn.isOwner(src, dealer) then
+        return true
+    end
 
     for _, employee in ipairs(fn.management(dealer).employees) do
-        if employee.citizenid == cid then return true end
+        if employee.citizenid == cid then
+            return true
+        end
     end
     return false
 end
@@ -564,10 +679,17 @@ function fn.saveDealership(record)
                     `placements` = VALUES(`placements`), `spawns` = VALUES(`spawns`),
                     `management_zones` = VALUES(`management_zones`), `sale_zones` = VALUES(`sale_zones`)]],
             params = {
-                record.id, record.label, record.type, record.price or Kora.sql.NULL, record.owner or Kora.sql.NULL,
+                record.id,
+                record.label,
+                record.type,
+                record.price or Kora.sql.NULL,
+                record.owner or Kora.sql.NULL,
                 record.zone and json.encode(record.zone) or Kora.sql.NULL,
-                json.encode(record.vehicles), json.encode(record.placements), json.encode(record.spawns),
-                json.encode(record.managementZones), json.encode(record.saleZones),
+                json.encode(record.vehicles),
+                json.encode(record.placements),
+                json.encode(record.spawns),
+                json.encode(record.managementZones),
+                json.encode(record.saleZones),
             },
         },
     })
@@ -575,7 +697,9 @@ end
 
 function fn.commitDealership(record)
     local ok, err = fn.saveDealership(record)
-    if not ok then return false, err or Kora.lang('s.errors.save_failed') end
+    if not ok then
+        return false, err or Kora.lang('s.errors.save_failed')
+    end
 
     Dealerships[record.id] = record
     fn.publish()
@@ -594,16 +718,22 @@ function fn.forgetDealership(id)
 end
 
 local function cleanCoords(value, withHeading)
-    if type(value) ~= 'table' then return nil end
+    if type(value) ~= 'table' then
+        return nil
+    end
     local x, y, z = tonumber(value.x), tonumber(value.y), tonumber(value.z)
-    if not (x and y and z) then return nil end
+    if not (x and y and z) then
+        return nil
+    end
     return { x = x, y = y, z = z, w = withHeading and (tonumber(value.w) or 0.0) or nil }
 end
 
 local function cleanPoints(list, withHeading, allowedModels, limit)
     local result = {}
     for _, entry in ipairs(list) do
-        if #result >= limit then break end
+        if #result >= limit then
+            break
+        end
         if type(entry) == 'table' then
             local coords = cleanCoords(entry.coords, withHeading)
             local model = allowedModels and type(entry.model) == 'string' and entry.model:lower()
@@ -617,7 +747,9 @@ end
 
 local function soldModels(vehicles)
     local set = {}
-    for _, vehicle in ipairs(vehicles) do set[vehicle.model] = true end
+    for _, vehicle in ipairs(vehicles) do
+        set[vehicle.model] = true
+    end
     return set
 end
 
@@ -639,14 +771,18 @@ local function applyPatch(record, patch)
     -- Stock only means something for non-public dealerships: a public one holds 9999 of everything.
     if record.type ~= previousType then
         if previousType == 'public' then
-            for _, entry in ipairs(record.vehicles) do entry.stock = 0 end
+            for _, entry in ipairs(record.vehicles) do
+                entry.stock = 0
+            end
         end
         record.vehicles = cleanVehicles(record.vehicles, record.vehicles, record.type)
     end
 
     if record.type == 'for_sale' then
         local price = tonumber(patch.price)
-        if price and price >= 1 and price <= Config.maxPrice then record.price = math.floor(price) end
+        if price and price >= 1 and price <= Config.maxPrice then
+            record.price = math.floor(price)
+        end
     else
         record.price = nil
     end
@@ -657,12 +793,16 @@ local function applyPatch(record, patch)
         record.owner = nil
     end
 
-    if patch.clearZone then record.zone = nil end
+    if patch.clearZone then
+        record.zone = nil
+    end
 
     if type(patch.zone) == 'table' and type(patch.zone.points) == 'table' then
         local points = {}
         for _, point in ipairs(patch.zone.points) do
-            if #points >= Config.maxZonePoints then break end
+            if #points >= Config.maxZonePoints then
+                break
+            end
             points[#points + 1] = cleanCoords(point)
         end
         if #points >= 3 then
@@ -679,7 +819,9 @@ local function applyPatch(record, patch)
     if type(patch.placements) == 'table' then
         record.placements = cleanPoints(patch.placements, true, soldModels(record.vehicles), limits.placements)
     end
-    if type(patch.spawns) == 'table' then record.spawns = cleanPoints(patch.spawns, true, nil, limits.spawns) end
+    if type(patch.spawns) == 'table' then
+        record.spawns = cleanPoints(patch.spawns, true, nil, limits.spawns)
+    end
     if type(patch.managementZones) == 'table' then
         record.managementZones = cleanPoints(patch.managementZones, false, nil, limits.managementZones)
     end
@@ -691,19 +833,27 @@ local function applyPatch(record, patch)
 end
 
 local function samePlacements(a, b)
-    if #a ~= #b then return false end
+    if #a ~= #b then
+        return false
+    end
     for i = 1, #a do
         local p, q = a[i], b[i]
-        if p.model ~= q.model then return false end
+        if p.model ~= q.model then
+            return false
+        end
         local c, d = p.coords, q.coords
-        if c.x ~= d.x or c.y ~= d.y or c.z ~= d.z or c.w ~= d.w then return false end
+        if c.x ~= d.x or c.y ~= d.y or c.z ~= d.z or c.w ~= d.w then
+            return false
+        end
     end
     return true
 end
 
 local function reconcileSwaps(id, record, placementsChanged)
     local swaps = Swaps[id]
-    if not swaps then return end
+    if not swaps then
+        return
+    end
     if placementsChanged then
         Swaps[id] = nil
         return
@@ -711,19 +861,29 @@ local function reconcileSwaps(id, record, placementsChanged)
 
     local sold = soldModels(record.vehicles)
     for key, model in pairs(swaps) do
-        if not sold[model] then swaps[key] = nil end
+        if not sold[model] then
+            swaps[key] = nil
+        end
     end
-    if next(swaps) == nil then Swaps[id] = nil end
+    if next(swaps) == nil then
+        Swaps[id] = nil
+    end
 end
 
 function fn.patchDealership(id, patch)
     local record = Dealerships[id]
-    if not record then return fn.fail(Kora.lang('s.errors.unknown_dealership')) end
-    if type(patch) ~= 'table' then return fn.fail(Kora.lang('s.errors.nothing_to_save')) end
+    if not record then
+        return fn.fail(Kora.lang('s.errors.unknown_dealership'))
+    end
+    if type(patch) ~= 'table' then
+        return fn.fail(Kora.lang('s.errors.nothing_to_save'))
+    end
 
     local working = applyPatch(fn.copy(record), patch)
     local saved, err = fn.commitDealership(working)
-    if not saved then return false, err end
+    if not saved then
+        return false, err
+    end
 
     reconcileSwaps(id, working, not samePlacements(record.placements, working.placements))
     fn.publishSwaps()
@@ -762,10 +922,15 @@ end
 
 CreateThread(function()
     if not Kora.sql.ready(60000) then
-        Kora.logging.error('schema.sql_unavailable', 'kora_sql was unavailable; dealerships are not loaded until restart')
+        Kora.logging.error(
+            'schema.sql_unavailable',
+            'kora_sql was unavailable; dealerships are not loaded until restart'
+        )
         return
     end
-    if not Config.UsePDM then KoraDealershipSchema[1].seed = nil end
+    if not Config.UsePDM then
+        KoraDealershipSchema[1].seed = nil
+    end
     local reports, schemaErr = Kora.sql.ensureTables(KoraDealershipSchema)
     if schemaErr then
         Kora.logging.error('schema.setup_failed', 'Dealership schema setup failed', { error = tostring(schemaErr) })
@@ -773,14 +938,21 @@ CreateThread(function()
     end
     for _, report in ipairs(reports or {}) do
         for _, warning in ipairs(report.warnings or {}) do
-            Kora.logging.warn('schema.table_warning', 'Schema reported a warning for a table', { table = tostring(report.table), warning = tostring(warning) })
+            Kora.logging.warn(
+                'schema.table_warning',
+                'Schema reported a warning for a table',
+                { table = tostring(report.table), warning = tostring(warning) }
+            )
         end
     end
     local tablesReady, tablesErr = Kora.sql.awaitTables({ 'players', 'player_vehicles' }, 60000)
     if not tablesReady then
-        Kora.logging.error('schema.player_tables_unavailable', 'Player tables unavailable; dealerships are not loaded until restart', { error = tostring(tablesErr) })
+        Kora.logging.error(
+            'schema.player_tables_unavailable',
+            'Player tables unavailable; dealerships are not loaded until restart',
+            { error = tostring(tablesErr) }
+        )
         return
     end
     load()
 end)
-
